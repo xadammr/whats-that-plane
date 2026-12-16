@@ -7,7 +7,6 @@ import hashlib
 import math
 import re
 import time
-import dpath.util
 from datetime import timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, CoreState, Event
@@ -19,6 +18,7 @@ from FlightRadarAPI.entities.flight import Flight
 from FlightRadarAPI.flight_tracker_config import FlightTrackerConfig
 from FlightRadarAPI.request import APIClient
 from geopy.distance import geodesic
+from .helpers import _get_path
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -425,11 +425,15 @@ class WhatsThatPlaneCoordinator(DataUpdateCoordinator):
                     if not flight_details['trail'] or (flight_details['trail'][0]['lat'] != latest_point['lat'] or flight_details['trail'][0]['lng'] != latest_point['lng']):
                         flight_details['trail'].insert(0, latest_point)
 
-                    dpath.util.new(flight_details, 'identification/id', flight.id)
-                    dpath.util.new(flight_details, 'identification/callsign', flight.callsign)
+                    identification = flight_details.get("identification")
+                    if not isinstance(identification, dict):
+                        identification = {}
+                        flight_details["identification"] = identification
+                    identification["id"] = flight.id
+                    identification["callsign"] = flight.callsign
 
-                    origin_position = (dpath.util.get(flight_details, ORIGIN_LATITUDE, default=None), dpath.util.get(flight_details, ORIGIN_LONGITUDE, default=None))
-                    destination_position = (dpath.util.get(flight_details, DESTINATION_LATITUDE, default=None), dpath.util.get(flight_details, DESTINATION_LONGITUDE, default=None))
+                    origin_position = (_get_path(flight_details, ORIGIN_LATITUDE, default=None), _get_path(flight_details, ORIGIN_LONGITUDE, default=None))
+                    destination_position = (_get_path(flight_details, DESTINATION_LATITUDE, default=None), _get_path(flight_details, DESTINATION_LONGITUDE, default=None))
                     current_position = (flight.latitude, flight.longitude)
 
                     total_distance, distance_traveled, progress_percent = 0, 0, 0
